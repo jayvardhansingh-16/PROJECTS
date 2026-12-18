@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f2f7f4" id="themeColor">
+  <meta name="description" content="Biogas Composition Analyzer — an educational simulator with simulated gas readings, reports, and a learning guide.">
+  <title>Biogas Composition Analyzer</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f2f7f4;
+      --surface: rgba(255, 255, 255, .84);
+      --surface-solid: #ffffff;
+      --surface-2: #e7f0eb;
+      --ink: #0f231b;
+      --muted: #586d63;
+      --green: #0f7a52;
+      --teal: #0e9384;
+      --line: rgba(18, 78, 56, .13);
+      --glass: rgba(255, 255, 255, .72);
+      --shadow: 0 18px 44px -22px rgba(14, 62, 44, .28);
+      --good: #147a4c;
+      --warn: #a8600d;
+      --bad: #b23b34;
+      --accent: #e8962e;
+      --bg-glow-1: rgba(14, 147, 132, .13);
+      --bg-glow-2: rgba(15, 122, 82, .10);
+      --bg-glow-3: rgba(56, 152, 210, .07);
+    }
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0a1411;
+      --surface: rgba(19, 33, 28, .78);
+      --surface-solid: #12211b;
+      --surface-2: #1a2f27;
+      --ink: #e9f4ee;
+      --muted: #9db5a8;
+      --green: #6fe0a6;
+      --teal: #56d3c4;
+      --line: rgba(160, 214, 188, .17);
+      --glass: rgba(10, 20, 17, .72);
+      --shadow: 0 18px 44px -20px rgba(0, 0, 0, .6);
+      --good: #6fe0a6;
+      --warn: #f3bd76;
+      --bad: #f59a90;
+      --accent: #f0a23c;
+      --bg-glow-1: rgba(86, 211, 196, .10);
+      --bg-glow-2: rgba(111, 224, 166, .06);
+      --bg-glow-3: rgba(56, 152, 210, .08);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(55rem 30rem at 92% -6%, var(--bg-glow-1), transparent 62%),
+        radial-gradient(46rem 28rem at -8% 4%, var(--bg-glow-2), transparent 60%),
+        radial-gradient(40rem 26rem at 50% 105%, var(--bg-glow-3), transparent 60%),
+        var(--bg);
+      color: var(--ink);
+      font: 16px/1.62 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color .3s ease, color .3s ease;
+    }
+    button, select, input { font: inherit; }
+    a { color: inherit; }
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 3px solid var(--teal); outline-offset: 3px;
+    }
+    ::selection { background: color-mix(in srgb, var(--teal) 26%, transparent); }
+    .wrap { width: min(1160px, calc(100% - 36px)); margin: auto; }
+
+    /* Frosted-glass sticky header */
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      background: var(--glass);
+      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      border-bottom: 1px solid var(--line);
+      transition: background .25s ease, border-color .25s ease;
+    }
+    .nav { min-height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.04rem; letter-spacing: -.02em; text-decoration: none; white-space: nowrap; }
+    .brand-mark {
+      width: 36px; height: 36px; display: grid; place-items: center;
+      border-radius: 12px; color: white; font-size: 1.05rem;
+      background: linear-gradient(135deg, #0f7a52, #0e9384);
+      box-shadow: 0 6px 16px -4px rgba(15, 122, 82, .5), inset 0 1px 0 rgba(255, 255, 255, .35);
+      transition: transform .25s ease, box-shadow .25s ease;
+    }
+    .brand:hover .brand-mark {
+      transform: rotate(-6deg) scale(1.06);
+      box-shadow: 0 10px 20px -4px rgba(15, 122, 82, .55), inset 0 1px 0 rgba(255, 255, 255, .35);
+    }
+    .nav-links { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+    .nav-links a {
+      text-decoration: none; color: var(--muted); font-size: .86rem; font-weight: 600;
+      padding: 8px 11px; border-radius: 10px;
+      transition: color .2s ease, background .2s ease;
+    }
+    .nav-links a:hover { color: var(--ink); background: color-mix(in srgb, var(--teal) 10%, transparent); }
+    .nav-links a.active { color: var(--green); background: color-mix(in srgb, var(--teal) 14%, transparent); }
+
+    /* Interactive buttons */
+    .theme-btn, .button, .icon-btn {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--surface-solid);
+      color: var(--ink);
+      font-weight: 600;
+      padding: 9px 14px;
+      cursor: pointer;
+      box-shadow: 0 1px 2px rgba(16, 50, 36, .05), 0 4px 12px -6px rgba(16, 50, 36, .14);
+      transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease, background .18s ease, color .18s ease, filter .18s ease;
+    }
+    .theme-btn:hover, .button:hover, .icon-btn:hover {
+      transform: translateY(-2px);
+      border-color: color-mix(in srgb, var(--teal) 55%, transparent);
+      box-shadow: 0 10px 22px -10px rgba(16, 80, 60, .35);
+    }
+    .button:active, .theme-btn:active, .icon-btn:active { transform: translateY(0) scale(.97); }
+    .button.primary {
+      background: linear-gradient(135deg, #0f7a52, #0e9384);
+      color: #fff; border-color: transparent; font-weight: 700;
+      box-shadow: 0 10px 22px -10px rgba(15, 130, 100, .7), inset 0 1px 0 rgba(255, 255, 255, .25);
+    }
+    .button.primary:hover {
+      border-color: transparent;
+      filter: brightness(1.05);
+      box-shadow: 0 14px 28px -10px rgba(15, 130, 100, .78), inset 0 1px 0 rgba(255, 255, 255, .3);
+    }
+    .button.small { padding: 8px 12px; font-size: .88rem; border-radius: 11px; }
+
+    /* Hero */
+    .hero { position: relative; padding: 78px 0 62px; overflow: hidden; }
+    .hero::before {
+      content: ""; position: absolute; top: -190px; right: -140px;
+      width: 640px; height: 640px; border-radius: 50%;
+      background: radial-gradient(circle at 38% 38%, rgba(20, 170, 140, .22), rgba(20, 120, 90, .06) 55%, transparent 72%);
+      pointer-events: none;
+    }
+    .hero::after {
+      content: ""; position: absolute; left: -190px; bottom: -250px;
+      width: 480px; height: 480px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(240, 162, 60, .16), transparent 68%);
+      pointer-events: none;
+    }
+    .hero .wrap { position: relative; z-index: 1; }
+    .hero-grid { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: 42px; }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 8px;
+      color: var(--green); font-weight: 800; letter-spacing: .1em; text-transform: uppercase;
+      font-size: .74rem; margin: 0;
+    }
+    .eyebrow::before {
+      content: ""; width: 18px; height: 2px; border-radius: 2px;
+      background: linear-gradient(90deg, var(--green), var(--teal));
+    }
+    h1, h2, h3 { color: var(--ink); }
+    h1 {
+      font-size: clamp(2.45rem, 5.8vw, 4.35rem); line-height: 1.05; letter-spacing: -.045em;
+      margin: 14px 0 18px; font-weight: 800; text-wrap: balance;
+    }
+    h2 { font-size: clamp(1.6rem, 2.9vw, 2.25rem); line-height: 1.18; letter-spacing: -.03em; margin: 8px 0 0; text-wrap: balance; }
+    h3 { line-height: 1.3; letter-spacing: -.01em; }
+    p { color: var(--muted); }
+    strong { color: var(--ink); font-weight: 700; }
+    .grad-text { color: var(--green); }
+    @supports ((-webkit-background-clip: text) or (background-clip: text)) {
+      .grad-text {
+        background: linear-gradient(115deg, var(--green), var(--teal) 58%, #2f8fd0);
+        -webkit-background-clip: text; background-clip: text;
+        -webkit-text-fill-color: transparent; color: transparent;
+      }
+    }
+    .hero-copy { max-width: 660px; font-size: clamp(1.02rem, 1.6vw, 1.13rem); margin: 0; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+    .hero-actions .button {
+      display: inline-flex; align-items: center; gap: 8px;
+      text-decoration: none; padding: 12px 20px; font-size: .97rem;
+    }
+    .arrow-down { display: inline-block; transition: transform .25s ease; }
+    .button.primary:hover .arrow-down { transform: translateY(3px); }
+    .hero-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 22px; color: var(--muted); font-size: .87rem; font-weight: 600; }
+    .hero-tags span {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 12px; border-radius: 999px;
+      background: var(--surface); border: 1px solid var(--line);
+      transition: transform .2s ease, border-color .2s ease, color .2s ease;
+    }
+    .hero-tags span:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--teal) 55%, transparent); color: var(--ink); }
+    .badge {
+      display: inline-flex; align-items: center; gap: 8px; padding: 7px 13px;
+      border-radius: 999px; background: var(--surface); border: 1px solid var(--line);
+      color: var(--green); font-weight: 700; font-size: .8rem;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 4px 14px -10px rgba(16, 60, 44, .3);
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    }
+    .pulse {
+      width: 8px; height: 8px; flex: none; background: var(--accent); border-radius: 50%;
+      animation: pulse 2.4s ease-out infinite;
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 46%, transparent); }
+      70%, 100% { box-shadow: 0 0 0 7px transparent; }
+    }
+
+    /* Sections & cards */
+    .section { padding: 58px 0; scroll-margin-top: 86px; }
+    .section-head { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px 20px; margin-bottom: 22px; }
+    .section-head p { max-width: 640px; margin-bottom: 0; }
+    .card {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 20px;
+      padding: 24px; box-shadow: var(--shadow); backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+    .card > :last-child { margin-bottom: 0; }
+    .aim { position: relative; overflow: hidden; padding-left: 26px; }
+    .aim::before {
+      content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px;
+      background: linear-gradient(180deg, var(--green), var(--teal));
+    }
+    .aim strong { color: var(--green); }
+    .aim p { margin: 7px 0 0; font-size: 1.03rem; }
+    .roadmap { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-top: 18px; }
+    .step {
+      position: relative; overflow: hidden;
+      background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px;
+      box-shadow: 0 8px 20px -14px rgba(16, 60, 44, .25);
+      transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease;
+    }
+    .step::after {
+      content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px;
+      background: linear-gradient(90deg, var(--green), var(--teal));
+      opacity: 0; transition: opacity .25s ease;
+    }
+    .step:hover {
+      transform: translateY(-4px);
+      border-color: color-mix(in srgb, var(--teal) 45%, transparent);
+      box-shadow: 0 16px 28px -16px rgba(16, 80, 60, .35);
+    }
+    .step:hover::after { opacity: 1; }
+    .step-num {
+      display: inline-block; color: var(--green); font-weight: 800; font-size: .72rem; letter-spacing: .08em;
+      padding: 3px 9px; border-radius: 999px;
+      background: color-mix(in srgb, var(--teal) 12%, transparent);
+    }
+    .step p { margin: 9px 0 0; font-size: .92rem; }
+    .process { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: stretch; gap: 14px; margin-top: 18px; }
+    .process-item {
+      text-align: center; background: var(--surface); border: 1px solid var(--line);
+      padding: 24px 16px; border-radius: 18px;
+      box-shadow: 0 8px 20px -14px rgba(16, 60, 44, .25);
+      transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease;
+    }
+    .process-item:hover {
+      transform: translateY(-4px);
+      border-color: color-mix(in srgb, var(--teal) 45%, transparent);
+      box-shadow: 0 16px 28px -16px rgba(16, 80, 60, .35);
+    }
+    .process-icon {
+      display: inline-grid; place-items: center; width: 54px; height: 54px; margin-bottom: 10px;
+      font-size: 1.6rem; border-radius: 16px; border: 1px solid var(--line);
+      background: linear-gradient(135deg, color-mix(in srgb, var(--teal) 16%, transparent), color-mix(in srgb, var(--green) 10%, transparent));
+      transition: transform .25s ease;
+    }
+    .process-item:hover .process-icon { transform: scale(1.08) rotate(-3deg); }
+    .process-item strong { display: block; }
+    .process-item p { margin: 4px 0 0; font-size: .92rem; }
+    .arrow {
+      --rot: 0deg; align-self: center; text-align: center; line-height: 1;
+      color: var(--teal); font-size: 1.5rem;
+      transform: rotate(var(--rot));
+      transition: transform .25s ease, color .25s ease;
+    }
+    .process-item:hover + .arrow { transform: rotate(var(--rot)) translateX(5px); color: var(--green); }
+    .note {
+      border-radius: 14px; padding: 14px 16px; background: var(--surface-2);
+      border: 1px solid var(--line); color: var(--ink); font-size: .94rem;
+    }
+    .editable {
+      min-height: 110px; padding: 16px; margin: 10px 0 16px;
+      border: 1.5px dashed color-mix(in srgb, var(--teal) 55%, transparent);
+      border-radius: 14px; background: var(--surface-solid); color: var(--ink);
+      line-height: 1.65; transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
+    }
+    .editable:hover { border-color: var(--teal); }
+    .editable:focus {
+      outline: none; border-style: solid; border-color: var(--teal);
+      box-shadow: 0 0 0 4px color-mix(in srgb, var(--teal) 18%, transparent);
+    }
+    .info-strip { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px; }
+    .info-chip {
+      display: flex; align-items: center; gap: 12px;
+      background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px;
+      color: var(--ink); font-weight: 600; font-size: .94rem;
+      box-shadow: 0 8px 20px -16px rgba(16, 60, 44, .25);
+      transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease;
+    }
+    .info-chip:hover {
+      transform: translateY(-3px);
+      border-color: color-mix(in srgb, var(--teal) 45%, transparent);
+      box-shadow: 0 14px 26px -16px rgba(16, 80, 60, .35);
+    }
+    .info-icon {
+      flex: none; width: 38px; height: 38px; display: grid; place-items: center;
+      border-radius: 12px; font-size: 1.15rem; border: 1px solid var(--line);
+      background: color-mix(in srgb, var(--teal) 12%, transparent);
+    }
+    .notice {
+      border: 1px solid color-mix(in srgb, #e0913a 50%, transparent);
+      border-left: 5px solid #e0913a;
+      background: linear-gradient(135deg, color-mix(in srgb, #f2a33c 14%, var(--surface)), var(--surface));
+      padding: 16px 18px; border-radius: 16px; font-weight: 700; color: var(--ink);
+      box-shadow: 0 10px 24px -18px rgba(160, 100, 20, .45);
+    }
+    /* Dashboard controls */
+    .dash-tools {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      margin: 18px 0; padding: 10px 14px;
+      background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+      box-shadow: 0 8px 20px -16px rgba(16, 60, 44, .25);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    }
+    .tool-group { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .range-control { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; color: var(--muted); font-size: .88rem; font-weight: 600; padding-left: 4px; }
+    input[type="range"] { accent-color: var(--green); width: 120px; cursor: pointer; }
+    #speedLabel { color: var(--green); font-weight: 700; min-width: 62px; }
+    .gas-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    .gas-card {
+      text-align: left; cursor: pointer; color: var(--ink); position: relative; overflow: hidden;
+      padding: 20px;
+      transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease;
+    }
+    .gas-card::before {
+      content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px;
+      background: linear-gradient(90deg, var(--gas-color, var(--teal)), transparent 88%);
+      opacity: .9;
+    }
+    .gas-card::after {
+      content: ""; position: absolute; width: 110px; height: 110px; border-radius: 50%;
+      right: -40px; top: -44px; pointer-events: none;
+      background: color-mix(in srgb, var(--gas-color, var(--teal)) 12%, transparent);
+      transition: transform .3s ease;
+    }
+    .gas-card:hover {
+      transform: translateY(-4px);
+      border-color: color-mix(in srgb, var(--gas-color, var(--teal)) 55%, transparent);
+      box-shadow: 0 18px 30px -18px color-mix(in srgb, var(--gas-color, var(--teal)) 55%, transparent);
+    }
+    .gas-card:hover::after { transform: scale(1.15); }
+    .gas-card:active { transform: translateY(-1px) scale(.99); }
+    .gas-symbol { font-size: .82rem; color: var(--muted); font-weight: 700; position: relative; z-index: 1; }
+    .gas-value {
+      position: relative; z-index: 1;
+      font-size: 1.7rem; line-height: 1.25; font-weight: 800; margin: 10px 0 4px;
+      letter-spacing: -.02em; font-variant-numeric: tabular-nums;
+    }
+    .gas-value span { color: var(--muted); letter-spacing: 0; }
+    .gas-meta { font-size: .82rem; color: var(--muted); }
+    .dash-tools .gas-meta { font-weight: 600; }
+    .range-status {
+      display: inline-block; margin-top: 11px; padding: 4px 10px; border-radius: 99px;
+      background: var(--surface-2); font-size: .76rem; font-weight: 700; color: var(--ink);
+      position: relative; z-index: 1; transition: background .2s ease, color .2s ease;
+    }
+    .good { color: var(--good); } .low { color: var(--warn); } .high { color: var(--bad); }
+    .range-status.good { color: var(--good); background: color-mix(in srgb, var(--good) 14%, transparent); }
+    .range-status.low { color: var(--warn); background: color-mix(in srgb, var(--warn) 17%, transparent); }
+    .range-status.high { color: var(--bad); background: color-mix(in srgb, var(--bad) 14%, transparent); }
+    .chart-box { margin-top: 16px; }
+    canvas { width: 100%; height: 280px; display: block; }
+    .chart-caption { display: flex; justify-content: space-between; gap: 10px; color: var(--muted); font-size: .84rem; flex-wrap: wrap; margin-top: 4px; }
+
+    /* Gas report */
+    .report-select {
+      border: 1px solid var(--line); border-radius: 11px; padding: 9px 12px;
+      background: var(--surface-solid); color: var(--ink); cursor: pointer; max-width: 100%;
+      transition: border-color .2s ease, box-shadow .2s ease;
+    }
+    .report-select:hover { border-color: color-mix(in srgb, var(--teal) 55%, transparent); box-shadow: 0 4px 12px -8px rgba(16, 80, 60, .35); }
+    .report-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .report-grid .card {
+      box-shadow: none; background: var(--surface-solid);
+      transition: border-color .2s ease, transform .2s ease;
+    }
+    .report-grid .card:hover { border-color: color-mix(in srgb, var(--teal) 42%, transparent); transform: translateY(-2px); }
+    .report-value {
+      font-size: clamp(1.9rem, 4vw, 2.4rem); font-weight: 800; line-height: 1.2; letter-spacing: -.03em;
+      color: var(--green); font-variant-numeric: tabular-nums; margin-top: 4px;
+    }
+    @supports ((-webkit-background-clip: text) or (background-clip: text)) {
+      .report-value {
+        background: linear-gradient(120deg, var(--green), var(--teal));
+        -webkit-background-clip: text; background-clip: text;
+        -webkit-text-fill-color: transparent; color: transparent;
+      }
+    }
+    #reportRange { margin: 8px 0 10px; font-size: 1.25rem; }
+    #reportDifference, #reportAbout { margin-bottom: 0; }
+
+    /* Learning corner & footer */
+    .glossary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    .glossary .card {
+      padding: 18px;
+      transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease;
+    }
+    .glossary .card:hover {
+      transform: translateY(-4px);
+      border-color: color-mix(in srgb, var(--teal) 45%, transparent);
+      box-shadow: 0 16px 28px -16px rgba(16, 80, 60, .35);
+    }
+    .glossary h3 { margin: 0; font-size: 1rem; color: var(--green); }
+    .glossary p { margin: 6px 0 0; font-size: .9rem; }
+    #limits .card ul { margin: 0 0 14px; padding-left: 20px; display: grid; gap: 8px; }
+    #limits .card li { color: var(--muted); }
+    #limits .card li::marker { color: var(--teal); }
+    .footer { border-top: 1px solid var(--line); padding: 26px 0 40px; color: var(--muted); font-size: .9rem; }
+
+    /* Lightweight scroll reveal (only active when JS adds .js-reveal) */
+    .js-reveal { opacity: 0; transform: translateY(18px); transition: opacity .6s ease, transform .6s cubic-bezier(.2, .7, .3, 1); }
+    .js-reveal.in { opacity: 1; transform: none; }
+
+    @media (max-width: 900px) {
+      .hero-grid { grid-template-columns: 1fr; }
+      .hero { padding: 56px 0 50px; }
+      .roadmap { grid-template-columns: repeat(2, 1fr); }
+      .roadmap .step:last-child { grid-column: span 2; }
+      .gas-grid { grid-template-columns: repeat(2, 1fr); }
+      .glossary { grid-template-columns: repeat(2, 1fr); }
+      .nav { flex-wrap: wrap; min-height: 0; padding: 10px 0 0; gap: 8px 12px; }
+      .nav-links {
+        order: 3; width: 100%; flex-wrap: nowrap; gap: 4px;
+        overflow-x: auto; padding: 0 2px 10px;
+        scrollbar-width: none; -webkit-overflow-scrolling: touch;
+      }
+      .nav-links::-webkit-scrollbar { display: none; }
+      .nav-links a { white-space: nowrap; padding: 6px 10px; font-size: .82rem; }
+      .theme-btn { margin-left: auto; padding: 7px 11px; font-size: .86rem; }
+      .section { scroll-margin-top: 124px; }
+    }
+    @media (max-width: 560px) {
+      .wrap { width: min(100% - 24px, 1160px); }
+      .hero { padding-top: 38px; }
+      .section { padding: 40px 0; }
+      .roadmap, .gas-grid, .glossary, .report-grid, .info-strip { grid-template-columns: 1fr; }
+      .roadmap .step:last-child { grid-column: auto; }
+      .process { grid-template-columns: 1fr; }
+      .arrow { --rot: 90deg; }
+      .section-head { display: block; }
+      .section-head > .badge { margin-top: 10px; }
+      .dash-tools { padding: 10px 12px; }
+      input[type="range"] { width: 100px; }
+      canvas { height: 230px; }
+      .card { padding: 20px; }
+      .aim { padding-left: 22px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+      .js-reveal { opacity: 1 !important; transform: none !important; }
+    }
+    @media (forced-colors: active) {
+      .grad-text, .report-value { -webkit-text-fill-color: currentColor; color: var(--green); background: none; }
+    }
+    @media print {
+      .js-reveal { opacity: 1 !important; transform: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap nav">
+      <a class="brand" href="#home" aria-label="Biogas Composition Analyzer home">
+        <span class="brand-mark" aria-hidden="true">♧</span>
+        <span>BioLoop <span style="color:var(--teal)">Lab</span></span>
+      </a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="#overview">Overview</a><a href="#biogas">Biogas</a>
+        <a href="#idea">Project idea</a><a href="#dashboard">Dashboard</a>
+        <a href="#learn">Learn</a><a href="#limits">Limitations</a>
+      </nav>
+      <button class="theme-btn" id="themeBtn" type="button" aria-label="Switch to dark theme">☾ <span>Dark theme</span></button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" id="home">
+      <div class="wrap hero-grid">
+        <div>
+          <span class="badge"><span class="pulse"></span> Educational Prototype — Simulated Data</span>
+          <p class="eyebrow" style="margin-top:22px">A classroom biotechnology project</p>
+          <h1>Biogas Composition<br><span class="grad-text">Analyzer</span></h1>
+          <p class="hero-copy">Explore a proposed microorganism-related biogas project through a friendly learning dashboard. Watch example gas readings change, inspect a simple report, and learn what this prototype can—and cannot—show.</p>
+          <div class="hero-actions">
+            <a class="button primary" href="#dashboard">Explore the dashboard <span class="arrow-down" aria-hidden="true">↓</span></a>
+            <a class="button" href="#biogas">Learn the basics</a>
+          </div>
+          <div class="hero-tags" aria-label="Project themes">
+            <span>🌱 Learn</span><span>Simulate</span><span>Present</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="overview">
+      <div class="wrap">
+        <div class="section-head"><div><p class="eyebrow">01 / Project overview</p><h2>A learning prototype, not a lab instrument</h2></div></div>
+        <div class="card aim">
+          <strong>Project aim</strong>
+          <p contenteditable="true" spellcheck="true">To create an educational website that explains a proposed Bacillus-related biogas system and simulates how biogas composition could be monitored.</p>
+        </div>
+        <h3 style="margin:26px 0 10px">Project roadmap</h3>
+        <div class="roadmap">
+          <div class="step"><span class="step-num">STAGE 01</span><p>Define example gas ranges</p></div>
+          <div class="step"><span class="step-num">STAGE 02</span><p>Generate simulated readings</p></div>
+          <div class="step"><span class="step-num">STAGE 03</span><p>Build a dashboard and chart</p></div>
+          <div class="step"><span class="step-num">STAGE 04</span><p>Create gas reports</p></div>
+          <div class="step"><span class="step-num">STAGE 05</span><p>Test, present limitations, and discuss future work</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="biogas">
+      <div class="wrap">
+        <div class="section-head">
+          <div><p class="eyebrow">02 / The basics</p><h2>What is biogas?</h2></div>
+          <p>Biogas can form when microorganisms break down organic material without oxygen. This process is called <strong>anaerobic digestion</strong>. The gas mixture varies with the material and conditions.</p>
+        </div>
+        <div class="process" aria-label="Organic material becomes biogas and digestate through anaerobic digestion">
+          <div class="process-item"><span class="process-icon" aria-hidden="true">🍂</span><strong>Organic material</strong><p>Plant or food material</p></div>
+          <span class="arrow" aria-hidden="true">→</span>
+          <div class="process-item"><span class="process-icon" aria-hidden="true">🫧</span><strong>Anaerobic digestion</strong><p>Microorganisms act without oxygen</p></div>
+          <span class="arrow" aria-hidden="true">→</span>
+          <div class="process-item"><span class="process-icon" aria-hidden="true">🌿</span><strong>Biogas + digestate</strong><p>Gas and material left after digestion</p></div>
+        </div>
+        <p class="note" style="margin-top:15px"><strong>Digestate</strong> is the material remaining after digestion. The website illustration is educational, not a process specification.</p>
+        <div class="info-strip">
+          <div class="info-chip"><span class="info-icon" aria-hidden="true">🌿</span><span>Organic material and natural systems</span></div>
+          <div class="info-chip"><span class="info-icon" aria-hidden="true">🔬</span><span>Real research requires suitable equipment and expert review</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="idea">
+      <div class="wrap">
+        <div class="section-head"><div><p class="eyebrow">03 / The project idea</p><h2>Where does Bacillus fit?</h2></div></div>
+        <div class="card">
+          <p>Bacillus is a group of microorganisms being considered for this project. The website does not test Bacillus or establish what effect it might have in a digester.</p>
+          <h3>Editable hypothesis / proposed role</h3>
+          <div class="editable" contenteditable="true" spellcheck="true" aria-label="Editable Bacillus hypothesis">Project hypothesis: A Bacillus-related approach could be explored as one part of a biogas research idea. This is a question to investigate, not a demonstrated result. Any claim about an effect would require suitable experiments and evidence.</div>
+          <p class="note" style="margin-bottom:0"><strong>Hypothesis ≠ result.</strong> A hypothesis is a testable idea. It should not be presented as proven until supported by experimental evidence.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="dashboard">
+      <div class="wrap">
+        <div class="section-head">
+          <div><p class="eyebrow">04 / Interactive dashboard</p><h2>Simulated gas readings</h2></div>
+          <span class="badge"><span class="pulse"></span> SIMULATED DATA — NO SENSORS</span>
+        </div>
+        <p>Values are computer-generated examples, not measurements. Choose a gas card to view its report. Ranges are editable demonstration values only.</p>
+        <div class="dash-tools">
+          <div class="tool-group">
+            <button class="button small" id="pauseBtn" type="button">⏸ Pause</button>
+            <button class="button small" id="resetBtn" type="button">↺ Reset</button>
+            <label class="range-control" for="speed">Speed equalizer
+              <input id="speed" type="range" min="1" max="5" value="2" aria-label="Simulation update speed">
+              <span id="speedLabel">Normal</span>
+            </label>
+          </div>
+          <div class="tool-group">
+            <span class="gas-meta">Gas for chart:</span>
+            <select class="report-select" id="chartGas" aria-label="Choose gas displayed in chart"></select>
+          </div>
+        </div>
+        <div class="gas-grid" id="gasGrid" aria-label="Simulated gas reading cards"></div>
+        <div class="card chart-box">
+          <div class="section-head" style="margin-bottom:6px">
+            <div><h3 style="margin:0">Reading history</h3><p style="margin:4px 0 0">Recent generated example values</p></div>
+            <span class="badge">SIMULATED DATA — NO SENSORS</span>
+          </div>
+          <canvas id="chart" role="img" aria-label="Line chart of simulated gas readings over time"></canvas>
+          <div class="chart-caption"><span>Generated values, not sensor measurements.</span><span id="chartUnit"></span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="report">
+      <div class="wrap">
+        <div class="section-head"><div><p class="eyebrow">05 / Gas report</p><h2>Explore a gas</h2></div></div>
+        <div class="card">
+          <label for="reportGas"><strong>Select gas:</strong></label>
+          <select class="report-select" id="reportGas" aria-label="Select gas for report"></select>
+          <div class="report-grid" style="margin-top:18px">
+            <div class="card">
+              <div class="gas-meta">Current simulated reading</div>
+              <div class="report-value" id="reportValue">—</div>
+              <div id="reportStatus" class="range-status">—</div>
+              <p id="reportDifference"></p>
+            </div>
+            <div class="card">
+              <div class="gas-meta">Example range for demonstration</div>
+              <h3 id="reportRange">—</h3>
+              <p id="reportAbout"></p>
+            </div>
+          </div>
+          <p class="note" id="reportFactors"></p>
+          <p class="gas-meta" style="margin-bottom:0">Edit example ranges in the <code>GASES</code> object in this file. These are not universal ideal values.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="learn">
+      <div class="wrap">
+        <div class="section-head"><div><p class="eyebrow">06 / Learning corner</p><h2>Gas guide &amp; glossary</h2></div></div>
+        <div class="glossary" id="glossary"></div>
+      </div>
+    </section>
+
+    <section class="section" id="limits">
+      <div class="wrap">
+        <div class="section-head"><div><p class="eyebrow">07 / Limitations &amp; next steps</p><h2>Know what this prototype cannot do</h2></div></div>
+        <div class="notice">Educational simulation only. This website is not a real gas analyzer or safety-monitoring system.</div>
+        <div class="card" style="margin-top:16px">
+          <ul>
+            <li>This website does not measure real gas, test microorganisms, or control a digester.</li>
+            <li>Its changing values are computer-generated examples, not laboratory results.</li>
+            <li>It is not a gas analyzer or safety-monitoring system.</li>
+            <li>Real measurements require suitable gas-sensing equipment, calibration, and appropriate expert safety review.</li>
+            <li>Possible future work includes laboratory testing, suitable sensor integration, and comparison with reliable scientific sources.</li>
+          </ul>
+          <p class="note"><strong>Possible broad influences:</strong> feed material, microbial community, temperature, process conditions, and measurement methods may affect gas composition. This is general context, not advice to alter a real digester.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer"><div class="wrap">BioLoop Lab · Student learning prototype · All dashboard readings are simulated.</div></footer>
+
+  <script>
+    /*
+      All dashboard values are generated by this front-end simulation.
+      Edit the example ranges, descriptions, and units in GASES.
+      This prototype has no sensor connection, backend, or external API.
+      Future sensor integration would require a separate, reviewed data source and safety plan.
+    */
+    const GASES = [
+      {id:"ch4",name:"Methane",formula:"CH₄",unit:"% by volume",min:45,max:70,start:58,step:1.5,color:"#2f855a",about:"Methane is a combustible gas and one of the main components often found in biogas. This page does not measure it.",factors:"Composition can vary with feed material, microbial activity, process conditions, and measurement method."},
+      {id:"co2",name:"Carbon dioxide",formula:"CO₂",unit:"% by volume",min:25,max:55,start:39,step:1.2,color:"#3182a0",about:"Carbon dioxide is a common component of biogas. Its proportion can vary between systems and samples.",factors:"Broad influences may include feed material, microbial processes, operating conditions, and measurement method."},
+      {id:"h2s",name:"Hydrogen sulfide",formula:"H₂S",unit:"ppm",min:0,max:500,start:110,step:18,color:"#c47b27",about:"Hydrogen sulfide is a gas that may occur in biogas in smaller amounts. Real-world detection needs suitable equipment and safety review.",factors:"Its presence may vary with the material being digested, microbial processes, and sampling or measurement methods."},
+      {id:"o2",name:"Oxygen",formula:"O₂",unit:"% by volume",min:0,max:2,start:.6,step:.12,color:"#7b61a8",about:"Oxygen is not a main product of anaerobic digestion. This example is for learning, not assessment of a real system.",factors:"Readings in a real sample may be affected by sampling, air exposure, and measurement methods."},
+      {id:"n2",name:"Nitrogen",formula:"N₂",unit:"% by volume",min:0,max:10,start:3.5,step:.45,color:"#577b9f",about:"Nitrogen may be present as a smaller part of a biogas mixture. The amount varies by system and sample.",factors:"Air entering a sample, feed material, process conditions, and measurement methods can influence reported composition."},
+      {id:"h2",name:"Hydrogen",formula:"H₂",unit:"% by volume",min:0,max:5,start:.8,step:.25,color:"#d06f83",about:"Hydrogen can occur in some biological gas mixtures. This card is a simulated teaching example.",factors:"Microbial activity and process conditions may influence gas composition; this demo does not evaluate them."},
+      {id:"nh3",name:"Ammonia",formula:"NH₃",unit:"ppm",min:0,max:100,start:22,step:6,color:"#638d45",about:"Ammonia may be discussed as a minor gas in some biogas contexts. This website does not detect it.",factors:"Feed material, microbial processes, process conditions, and measurement methods can affect reported values."},
+      {id:"h2o",name:"Water vapor",formula:"H₂O",unit:"% by volume",min:0,max:8,start:3,step:.35,color:"#3e9ca8",about:"Water vapor is moisture in gas. Its amount can depend on temperature and how a sample is handled.",factors:"Temperature, moisture, condensation, and sampling conditions can affect a real measurement."}
+    ];
+    const GLOSSARY = [
+      ["Biogas","A gas mixture that can form when microorganisms break down organic material without oxygen."],
+      ["Anaerobic digestion","The breakdown of organic material by microorganisms in an oxygen-free environment."],
+      ["Microorganism","A living thing too small to see clearly without magnification, such as many bacteria."],
+      ["Methane","A gas with formula CH₄; commonly one of the main components of biogas."],
+      ["Carbon dioxide","A gas with formula CO₂; commonly found in biogas."],
+      ["Hydrogen sulfide","A gas with formula H₂S that may occur in smaller amounts; this prototype is not a detector."],
+      ["Digestate","Material left after organic material has undergone digestion."],
+      ["Simulated data","Values produced by code, rather than measured from a real sample."]
+    ];
+
+    const values = Object.fromEntries(GASES.map(g => [g.id,g.start]));
+    const history = Object.fromEntries(GASES.map(g => [g.id,Array(24).fill(g.start)]));
+    let selectedReport="ch4", selectedChart="ch4", running=true, timer=null, speedLevel=2;
+    const $ = id => document.getElementById(id);
+    const fmt = (n,g) => Number(n).toFixed(g.unit==="ppm" ? 0 : 1);
+    const statusFor = (v,g) => v<g.min ? "Below example range" : v>g.max ? "Above example range" : "Within example range";
+    const statusClass = s => s.startsWith("Within") ? "good" : s.startsWith("Below") ? "low" : "high";
+
+    function fillOptions(select) {
+      select.innerHTML=GASES.map(g=>`<option value="${g.id}">${g.name} (${g.formula})</option>`).join("");
+    }
+    fillOptions($("reportGas")); fillOptions($("chartGas"));
+
+    function renderCards() {
+      $("gasGrid").innerHTML=GASES.map(g=>{
+        const s=statusFor(values[g.id],g);
+        return `<button class="card gas-card" type="button" data-gas="${g.id}" style="--gas-color:${g.color}" aria-label="Open ${g.name} report: ${fmt(values[g.id],g)} ${g.unit}, ${s}">
+          <span class="gas-symbol">${g.formula} · ${g.name}</span>
+          <div class="gas-value">${fmt(values[g.id],g)}<span style="font-size:.78rem;font-weight:600"> ${g.unit}</span></div>
+          <div class="gas-meta">Example: ${g.min}–${g.max} ${g.unit}</div>
+          <span class="range-status ${statusClass(s)}">${s}</span></button>`;
+      }).join("");
+      document.querySelectorAll(".gas-card").forEach(card=>card.addEventListener("click",()=>{
+        selectedReport=card.dataset.gas; $("reportGas").value=selectedReport; updateReport();
+        location.hash="report";
+      }));
+    }
+
+    function updateReport() {
+      const g=GASES.find(x=>x.id===selectedReport), v=values[g.id], s=statusFor(v,g);
+      $("reportValue").textContent=`${fmt(v,g)} ${g.unit}`;
+      $("reportRange").textContent=`${g.min}–${g.max} ${g.unit}`;
+      $("reportStatus").textContent=s; $("reportStatus").className=`range-status ${statusClass(s)}`;
+      $("reportDifference").textContent=v<g.min
+        ? `${fmt(g.min-v,g)} ${g.unit} below the nearest example-range boundary.`
+        : v>g.max ? `${fmt(v-g.max,g)} ${g.unit} above the nearest example-range boundary.`
+        : "The reading is inside this demonstration range.";
+      $("reportAbout").textContent=g.about;
+      $("reportFactors").innerHTML=`<strong>Possible factors:</strong> ${g.factors} Values shown here are simulated.`;
+    }
+
+    function drawChart() {
+      const c=$("chart"), rect=c.getBoundingClientRect(), dpr=window.devicePixelRatio||1;
+      c.width=rect.width*dpr; c.height=rect.height*dpr;
+      const ctx=c.getContext("2d"); ctx.scale(dpr,dpr);
+      const w=rect.width,h=rect.height,p={l:48,r:15,t:18,b:30};
+      const g=GASES.find(x=>x.id===selectedChart), data=history[g.id];
+      const min=Math.min(...data,g.min), max=Math.max(...data,g.max);
+      const low=min-(max-min)*.12, high=max+(max-min)*.12||1;
+      const x=i=>p.l+i*(w-p.l-p.r)/(data.length-1);
+      const y=v=>h-p.b-((v-low)/(high-low))*(h-p.t-p.b);
+      ctx.clearRect(0,0,w,h);
+      ctx.font="12px system-ui"; ctx.fillStyle=getComputedStyle(document.body).getPropertyValue("--muted");
+      ctx.strokeStyle=getComputedStyle(document.body).getPropertyValue("--line");
+      for(let i=0;i<=4;i++){
+        const yy=p.t+i*(h-p.t-p.b)/4;
+        ctx.beginPath();ctx.moveTo(p.l,yy);ctx.lineTo(w-p.r,yy);ctx.stroke();
+        ctx.fillText((high-i*(high-low)/4).toFixed(g.unit==="ppm"?0:1),3,yy+4);
+      }
+      ctx.beginPath();
+      data.forEach((v,i)=>i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v)));
+      ctx.strokeStyle=g.color;ctx.lineWidth=3;ctx.lineJoin="round";ctx.stroke();
+      ctx.beginPath();ctx.arc(x(data.length-1),y(data[data.length-1]),5,0,Math.PI*2);ctx.fillStyle=g.color;ctx.fill();
+      $("chartUnit").textContent=`${g.name} (${g.unit}) · example values`;
+      c.setAttribute("aria-label",`Line chart of simulated ${g.name} values. Latest ${fmt(values[g.id],g)} ${g.unit}.`);
+    }
+    function updateAll(){renderCards();updateReport();drawChart();}
+    function tick(){
+      GASES.forEach(g=>{
+        // Gentle bounded random walk: generated values stay within the editable demo range.
+        values[g.id]=Math.max(g.min,Math.min(g.max,values[g.id]+(Math.random()*2-1)*g.step*speedLevel/2));
+        history[g.id].push(values[g.id]); history[g.id].shift();
+      });
+      updateAll();
+    }
+    function startTimer(){clearInterval(timer);timer=setInterval(tick,Math.max(450,2200-speedLevel*350));}
+    function pause(){running=false;clearInterval(timer);$("pauseBtn").textContent="▶ Resume";}
+    function resume(){running=true;$("pauseBtn").textContent="⏸ Pause";startTimer();}
+
+    $("pauseBtn").addEventListener("click",()=>running?pause():resume());
+    $("resetBtn").addEventListener("click",()=>{
+      GASES.forEach(g=>{values[g.id]=g.start;history[g.id]=Array(24).fill(g.start);});
+      updateAll();
+    });
+    $("speed").addEventListener("input",e=>{
+      speedLevel=Number(e.target.value);
+      $("speedLabel").textContent=["","Slow","Normal","Quick","Fast","Very fast"][speedLevel];
+      if(running)startTimer();
+    });
+    $("reportGas").addEventListener("change",e=>{selectedReport=e.target.value;updateReport();});
+    $("chartGas").addEventListener("change",e=>{selectedChart=e.target.value;drawChart();});
+    $("glossary").innerHTML=GLOSSARY.map(([term,definition])=>
+      `<article class="card"><h3>${term}</h3><p>${definition}</p></article>`).join("");
+
+    const themeBtn=$("themeBtn"), themeColor=$("themeColor");
+    function setTheme(theme){
+      document.documentElement.dataset.theme=theme;
+      const dark=theme==="dark";
+      themeBtn.innerHTML=dark?"☀ <span>Light theme</span>":"☾ <span>Dark theme</span>";
+      themeBtn.setAttribute("aria-label",dark?"Switch to light theme":"Switch to dark theme");
+      if(themeColor) themeColor.setAttribute("content",dark?"#0a1411":"#f2f7f4");
+      try{localStorage.setItem("biogas-theme",theme);}catch(e){}
+      drawChart();
+    }
+    let theme="light";
+    try{theme=localStorage.getItem("biogas-theme")||"light";}catch(e){}
+    setTheme(theme);
+    themeBtn.addEventListener("click",()=>setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark"));
+
+    renderCards();updateReport();drawChart();startTimer();
+    window.addEventListener("resize",drawChart);
+
+    /* Lightweight UI polish: reveal sections on scroll and highlight the active nav link. */
+    (function(){
+      if(!("IntersectionObserver" in window)) return;
+      const reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const links=[...document.querySelectorAll(".nav-links a")];
+      const sections=links.map(a=>document.getElementById(a.getAttribute("href").slice(1))).filter(Boolean);
+      if(!reduce){
+        const reveal=new IntersectionObserver((entries,obs)=>{
+          entries.forEach(entry=>{
+            if(entry.isIntersecting){entry.target.classList.add("in");obs.unobserve(entry.target);}
+          });
+        },{threshold:.06,rootMargin:"0px 0px -6% 0px"});
+        document.querySelectorAll(".section").forEach(section=>{
+          section.classList.add("js-reveal");
+          reveal.observe(section);
+        });
+      }
+      const visible=new Set();
+      const spy=new IntersectionObserver(entries=>{
+        entries.forEach(entry=>entry.isIntersecting?visible.add(entry.target.id):visible.delete(entry.target.id));
+        const active=sections.find(section=>visible.has(section.id));
+        links.forEach(link=>link.classList.toggle("active",!!active&&link.getAttribute("href")==="#"+active.id));
+      },{rootMargin:"-35% 0px -55% 0px"});
+      sections.forEach(section=>spy.observe(section));
+    })();
+  </script>
+</body>
+</html>
